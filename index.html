@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -37,6 +37,7 @@
   <nav aria-label="Sections">
     <a href="#publications">Publications</a>
     <a href="#projects">Projects</a>
+    <a href="#applications">Applications</a>
     <a href="#experience">Experience</a>
     <a href="#contact">Contact</a>
   </nav>
@@ -58,7 +59,14 @@
   </div>
   <figure class="crystal">
     <canvas id="crystal" role="img" aria-label="Rotatable model of the cubic perovskite structure: eight corner-sharing FeX6 octahedra around one radium atom."></canvas>
-    <figcaption>Cubic perovskite RaFeX<sub>3</sub> (X = Cl, Br, I), the subject of my 2026 paper. Drag to rotate.</figcaption>
+    <div class="views" role="group" aria-label="Crystal view">
+      <button type="button" data-view="crystal" aria-pressed="true">Crystal</button>
+      <button type="button" data-view="graph" aria-pressed="false">Neural network view</button>
+    </div>
+    <figcaption>
+      <span data-caption="crystal">Cubic perovskite RaFeX<sub>3</sub> (X = Cl, Br, I), the subject of my 2026 paper. Drag to rotate.</span>
+      <span data-caption="graph" hidden>How a graph-based machine-learned potential reads a crystal: atoms are nodes, neighbours are linked, and messages passed along the links build up the energy and forces.</span>
+    </figcaption>
   </figure>
 </section>
 
@@ -66,7 +74,7 @@
   <h2>Publications</h2>
 
   <!-- To add a paper, copy one <article class="pub"> block and edit it. Newest first. -->
-  <article class="pub">
+  <article class="pub" id="paper-rafex3">
     <p class="venue"><i>Journal of Materials Chemistry A</i><span>2026, 14 (54), 37496–37518</span><span>First author · Open access</span></p>
     <div>
       <h3><a href="https://doi.org/10.1039/d6ta02419j">Ultra-low lattice thermal conductivity in half-metallic RaFeX<sub>3</sub> <span class="nb">(X = Cl, Br, I)</span> perovskites: anharmonic lattice dynamics for efficient spin-caloritronics</a></h3>
@@ -87,7 +95,7 @@
     </div>
   </article>
 
-  <article class="pub">
+  <article class="pub" id="paper-fesi">
     <p class="venue"><i>Advanced Physics Research</i><span>2026, 5 (8)</span><span>First author · Open access</span></p>
     <div>
       <h3><a href="https://doi.org/10.1002/apxr.70148">Comprehensive DFT Analysis of FeSi and RhSi: Structural Stability, Electronic Contrast and Transport-Optical Responses</a></h3>
@@ -116,17 +124,27 @@
 </section>
 
 <section id="poster" class="deep band">
-  <div class="poster-head">
-    <h2>Screening 5,665 perovskites down to two stable candidates</h2>
-    <p>Conference poster, 11th Conference of the Bangladesh Crystallographic Association, 28 November 2026. With Shahriar Haque and Md Kamruzzaman.</p>
+  <h2>Machine learning narrows 5,665 perovskites to two stable candidates</h2>
+  <div class="screen">
+    <div>
+      <ol class="steps">
+        <li><button type="button" aria-pressed="false"><b>5,665</b><span>charge-balanced ABX<sub>3</sub> compositions</span></button></li>
+        <li><button type="button" aria-pressed="false"><b>894</b><span>pass the Goldschmidt and Bartel tolerance filters and are absent from Materials Project and JARVIS</span></button></li>
+        <li><button type="button" aria-pressed="false"><b>10</b><span>halides survive screening with the MACE-MPA-0 machine-learned potential for hull energy, Born stability and zone-boundary phonons</span></button></li>
+        <li><button type="button" aria-pressed="true"><b>2</b><span>lie on the convex hull and are dynamically stable: CsVF<sub>3</sub> and TlVF<sub>3</sub>, with PBE+U band gaps of 3.08 and 1.30 eV</span></button></li>
+      </ol>
+    </div>
+    <figure>
+      <canvas id="screening" role="img" aria-label="Field of 5,665 dots, one per composition. Each screening step dims the dots that fail, leaving 894, then 10, then 2."></canvas>
+      <figcaption>Each dot is one composition, placed arbitrarily. Select a step to see what survives.</figcaption>
+    </figure>
   </div>
-  <ol class="funnel">
-    <li><b>5,665</b><div><i style="width:100%"></i><p>charge-balanced ABX<sub>3</sub> compositions</p></div></li>
-    <li><b>894</b><div><i style="width:15.8%"></i><p>pass the Goldschmidt and Bartel tolerance filters and are absent from Materials Project and JARVIS</p></div></li>
-    <li><b>10</b><div><i style="width:3px"></i><p>halides survive MACE-MPA-0 screening for hull energy, Born stability and zone-boundary phonons. VASP places all ten within 0.1 eV/atom of the hull.</p></div></li>
-    <li class="final"><b>2</b><div><i style="width:3px"></i><p>lie on the convex hull and are dynamically stable as cubic perovskites: CsVF<sub>3</sub> and TlVF<sub>3</sub>, with PBE+U band gaps of 3.08 and 1.30 eV</p></div></li>
-  </ol>
-  <p class="note">The first two bars are to scale; the last two would be too thin to see.</p>
+  <dl class="facts">
+    <div><dt>8 meV/atom</dt><dd>agreement between the MACE potential and VASP for the ten finalists</dd></div>
+    <div><dt>0.19 eV</dt><dd>error of the LightGBM model in predicting PBE band gaps of cubic perovskites</dd></div>
+    <div><dt>894 to 10</dt><dd>compounds left for full DFT after machine-learned screening</dd></div>
+  </dl>
+  <p class="note">Conference poster with Shahriar Haque and Md Kamruzzaman, 11th Conference of the Bangladesh Crystallographic Association, 28 November 2026.</p>
   <p><a class="button" href="https://doi.org/10.5281/zenodo.24644389">View the poster on Zenodo</a></p>
 </section>
 
@@ -165,6 +183,61 @@
   </div>
 </section>
 
+<section id="applications" class="band">
+  <h2>Potential applications</h2>
+  <p class="sub">Where this research could lead. These are directions, not finished devices.</p>
+  <div class="uses">
+    <article>
+      <svg viewBox="0 0 240 150" role="img" aria-label="Thermoelectric pair between a hot and a cold plate, powering a lamp">
+        <path class="ochre" d="M40 22h160v22H40z"/><path class="mid" d="M62 44h36v54H62z"/><path class="dark" d="M142 44h36v54h-36z"/>
+        <path class="pale" d="M40 98h62v16H40zM138 98h62v16h-62z"/>
+        <path class="wire" d="M70 114v20h38M170 114v20h-38"/><circle class="ochre" cx="120" cy="134" r="11"/>
+        <path class="arrow" d="M80 52v34m-6-7 6 8 6-8M160 52v34m-6-7 6 8 6-8"/>
+        <text x="120" y="38" class="on-ochre">Hot</text><text x="120" y="110">Cold</text>
+      </svg>
+      <h3>Electricity from waste heat</h3>
+      <p>A good thermoelectric conducts charge well and heat poorly. I look for low lattice thermal conductivity and a high power factor.</p>
+      <p class="from">From <a href="#paper-rafex3">RaFeX<sub>3</sub></a>, <a href="#paper-fesi">FeSi and RhSi</a>, and the <a href="#projects">strain project</a></p>
+    </article>
+    <article>
+      <svg viewBox="0 0 240 150" role="img" aria-label="Heat flowing from warm to cool drives electrons of one spin direction through a half-metal">
+        <path class="ochre" d="M14 40h36v74H14z"/><path class="pale" d="M50 40h140v74H50z"/><path class="dark" d="M190 40h36v74h-36z"/>
+        <g class="spin"><circle cx="74" cy="77" r="10"/><circle cx="108" cy="77" r="10"/><circle cx="142" cy="77" r="10"/></g>
+        <path class="up" d="M74 100V54m-6 8 6-9 6 9M108 100V54m-6 8 6-9 6 9M142 100V54m-6 8 6-9 6 9"/>
+        <path class="wire" d="M158 77h22m-7-6 8 6-8 6"/>
+        <text x="32" y="30">Warm</text><text x="120" y="134">One spin channel conducts</text><text x="208" y="30">Cool</text>
+      </svg>
+      <h3>Spin-based electronics</h3>
+      <p>In a half-metal only one spin channel conducts, so heat can drive a spin-polarised current. Magnetic thin films also matter for memory and sensors.</p>
+      <p class="from">From <a href="#paper-rafex3">RaFeX<sub>3</sub></a> and the <a href="#projects">Cr<sub>2</sub>O<sub>3</sub> project</a></p>
+    </article>
+    <article>
+      <svg viewBox="0 0 240 150" role="img" aria-label="Light striking a perovskite particle, which breaks a pollutant into smaller fragments">
+        <circle class="ochre" cx="30" cy="26" r="17"/><path class="ray" d="M50 38l42 24M42 48l42 28"/>
+        <path class="mid" d="M120 44l38 36H82z"/><path class="dark" d="M82 80h76l-38 36z"/><path class="shade" d="M120 44l38 36-38 36z"/>
+        <g class="mol"><circle cx="26" cy="104" r="9"/><circle cx="41" cy="111" r="9"/><circle cx="41" cy="95" r="9"/></g>
+        <path class="wire" d="M56 104h22m-7-6 8 6-8 6M162 92h22m-7-6 8 6-8 6"/>
+        <g class="mol"><circle cx="200" cy="80" r="5"/><circle cx="216" cy="94" r="5"/><circle cx="198" cy="104" r="5"/></g>
+        <text x="40" y="138">Pollutant</text><text x="120" y="138">Catalyst</text><text x="204" y="138">Fragments</text>
+      </svg>
+      <h3>Light-driven pollutant breakdown</h3>
+      <p>A photocatalyst uses absorbed light to drive chemical reactions, such as breaking down pollutants. The aim is perovskites that stay stable while doing it.</p>
+      <p class="from">From the <a href="#projects">photocatalyst project</a> with BUET</p>
+    </article>
+    <article>
+      <svg viewBox="0 0 240 150" role="img" aria-label="Light beam reflecting from the surface of a high-index film">
+        <path class="mid" d="M20 88h200v22H20z"/><path class="dark" d="M20 110h200v26H20z"/>
+        <path class="beam" d="M36 18l84 70 84-70"/><path class="beam thin" d="M120 88l12 22"/>
+        <path class="arrow-o" d="M193 18h12v12"/>
+        <text x="86" y="26">Light in</text><text x="156" y="26">Reflected</text><text x="60" y="104" class="on-dark">Film</text><text x="68" y="128" class="on-dark">Substrate</text>
+      </svg>
+      <h3>Photonics and optoelectronics</h3>
+      <p>Cubic RhSi pairs high reflectivity with a high refractive index, which suits photonic parts. Cubic perovskites with the right band gap are attractive for optoelectronics.</p>
+      <p class="from">From <a href="#paper-fesi">FeSi and RhSi</a> and the <a href="#poster">screening study</a></p>
+    </article>
+  </div>
+</section>
+
 <section id="experience" class="tint band">
   <h2>Experience and methods</h2>
   <div class="two">
@@ -189,7 +262,7 @@
       <article>
         <h3>Teaching and mentoring</h3>
         <ul>
-          <li>Guiding three of Dr. Kamruzzaman’s students through their DFT projects, Department of Physics, University of Dhaka.</li>
+          <li>Guiding three undergraduate students through their DFT projects, Department of Physics, University of Dhaka.</li>
           <li>Private tutor in Physics and Mathematics, O Level and A Level (Cambridge and Edexcel), 2022 to present.</li>
         </ul>
       </article>
@@ -230,6 +303,6 @@
     <a href="https://www.researchgate.net/profile/Farhan-Hassan-8">ResearchGate</a>
   </p>
 </footer>
-<script src="script.js"></script>
+<script src="script.js?v=2"></script>
 </body>
 </html>

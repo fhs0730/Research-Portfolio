@@ -41,6 +41,14 @@ for (const pre of document.querySelectorAll('details pre')) {
     }
   }
 
+  // Graph view: link every pair of atoms closer than the A-X distance
+  const links = [];
+  atoms.forEach((a, i) => atoms.slice(i + 1).forEach(b => {
+    const d = Math.hypot(...a.p.map((v, n) => v - b.p[n]));
+    if (d < 0.72) links.push({ from: b.p, to: a.p, center: a.kind === 'A', offset: links.length * 0.37 % 1 });
+  }));
+  let view = 'crystal', clock = 0.5;
+
   const colors = { A: ['#f3cf8d', '#b97518'], B: ['#6d7f79', '#1d2b27'], X: ['#a9e0d0', '#2a7f6b'] };
   let yaw = 0.42, pitch = 0.3, width = 0, height = 0, drag = null, visible = true, frame = 0, last = 0;
 
@@ -59,7 +67,14 @@ for (const pre of document.querySelectorAll('details pre')) {
     ctx.clearRect(0, 0, width, height);
 
     const items = [];
-    for (const f of faces) {
+    if (view === 'graph') for (const l of links) {
+      const a = rotate(l.from), b = rotate(l.to);
+      items.push({ z: (a[2] + b[2]) / 2 - 0.05, link: l, line: [project(a), project(b)] });
+      const t = (clock + l.offset) % 1;
+      const m = a.map((v, n) => v + (b[n] - v) * t);
+      if (l.center || l.offset < 0.3) items.push({ z: m[2] + 0.01, pulse: project(m) });
+    }
+    else for (const f of faces) {
       const pts = f.pts.map(rotate);
       const n = rotate(f.n);
       items.push({ z: (pts[0][2] + pts[1][2] + pts[2][2]) / 3, pts: pts.map(project), n });
@@ -71,7 +86,19 @@ for (const pre of document.querySelectorAll('details pre')) {
     items.sort((a, b) => a.z - b.z);
 
     for (const it of items) {
-      if (it.atom) {
+      if (it.link) {
+        ctx.strokeStyle = it.link.center ? 'hsl(36 70% 50% / 0.9)' : 'hsl(166 40% 45% / 0.45)';
+        ctx.lineWidth = it.link.center ? 2.5 : 1.25;
+        ctx.beginPath();
+        ctx.moveTo(it.line[0][0], it.line[0][1]);
+        ctx.lineTo(it.line[1][0], it.line[1][1]);
+        ctx.stroke();
+      } else if (it.pulse) {
+        ctx.fillStyle = '#d9962f';
+        ctx.beginPath();
+        ctx.arc(it.pulse[0], it.pulse[1], it.pulse[2] * 0.026, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (it.atom) {
         const [x, y, k] = it.at;
         const r = it.atom.r * k;
         const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
@@ -111,6 +138,7 @@ for (const pre of document.querySelectorAll('details pre')) {
     frame = 0;
     if (!visible || still.matches) return;
     if (!drag) yaw += Math.min(now - last, 50) * 0.00012;
+    clock = (clock + Math.min(now - last, 50) * 0.0004) % 1;
     last = now;
     draw();
     frame = requestAnimationFrame(tick);
@@ -135,6 +163,14 @@ for (const pre of document.querySelectorAll('details pre')) {
   viewWatcher.observe(canvas);
   still.addEventListener('change', start);
 
+  const buttons = document.querySelectorAll('[data-view]');
+  for (const button of buttons) button.addEventListener('click', () => {
+    view = button.dataset.view;
+    for (const b of buttons) b.setAttribute('aria-pressed', b === button);
+    for (const c of document.querySelectorAll('[data-caption]')) c.hidden = c.dataset.caption !== view;
+    draw();
+  });
+
   canvas.addEventListener('pointerdown', e => {
     drag = [e.clientX, e.clientY];
     canvas.setPointerCapture(e.pointerId);
@@ -147,4 +183,102 @@ for (const pre of document.querySelectorAll('details pre')) {
     draw();
   });
   for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => { drag = null; });
+}
+
+// Screening: 5,665 dots, dimmed step by step to 894, 10 and 2
+{
+  const canvas = document.getElementById('screening');
+  const ctx = canvas.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const buttons = [...document.querySelectorAll('.steps button')];
+  const total = 5665;
+  // Positions (as fractions of the field) of the ten finalists; the first two are the final pair
+  const finalists = [[0.3, 0.36], [0.68, 0.62], [0.12, 0.2], [0.5, 0.14], [0.86, 0.24], [0.56, 0.42], [0.16, 0.66], [0.4, 0.8], [0.9, 0.82], [0.8, 0.44]];
+  const names = ['CsVF\u2083', 'TlVF\u2083'];
+  const tints = ['#6fbfa9', '#9fe0cc', '#ffffff', '#f0b95a'];
+  let step = 3, width = 0, height = 0, cell = 1, groups = [], levels = [0.12, 0.12, 0.12, 1], frame = 0, timer = 0;
+
+  function layout() {
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    let cols = Math.ceil(Math.sqrt(total * width / height));
+    while (Math.ceil(total / cols) * width / cols > height) cols++;
+    cell = width / cols;
+    const rows = Math.ceil(total / cols);
+    const top = (height - rows * cell) / 2;
+
+    // rank = last step a dot survives; a fixed seed keeps the picture the same on every visit
+    const rank = new Uint8Array(total);
+    finalists.forEach(([x, y], i) => { rank[Math.floor(y * rows) * cols + Math.floor(x * cols)] = i < 2 ? 3 : 2; });
+    let seed = 7, left = 884;
+    while (left) {
+      seed = (seed * 48271) % 2147483647;
+      const i = seed % total;
+      if (!rank[i]) { rank[i] = 1; left--; }
+    }
+    groups = [[], [], [], []];
+    rank.forEach((r, i) => groups[r].push([(i % cols + 0.5) * cell, top + (Math.floor(i / cols) + 0.5) * cell]));
+    draw();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, width, height);
+    groups.forEach((dots, r) => {
+      const grow = r >= 2 ? 1 + Math.max(0, step - 1) * (r >= step ? 0.9 : 0) : 1;
+      const radius = cell * 0.34 * grow;
+      ctx.globalAlpha = levels[r];
+      ctx.fillStyle = r >= step ? tints[step] : tints[0];
+      ctx.beginPath();
+      for (const [x, y] of dots) { ctx.moveTo(x + radius, y); ctx.arc(x, y, radius, 0, Math.PI * 2); }
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    if (step === 3) {
+      ctx.font = '600 20px "Source Sans 3", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      groups[3].forEach(([x, y], i) => {
+        const w = ctx.measureText(names[i]).width;
+        ctx.fillStyle = '#0a2e27';
+        ctx.fillRect(x + cell + 6, y - 15, w + 14, 30);
+        ctx.fillStyle = tints[3];
+        ctx.fillText(names[i], x + cell + 13, y);
+      });
+    }
+  }
+
+  function show(next) {
+    step = next;
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === step));
+    const from = levels.slice();
+    const to = levels.map((_, r) => (r >= step ? 1 : 0.12));
+    cancelAnimationFrame(frame);
+    if (still.matches) { levels = to; draw(); return; }
+    const begin = performance.now();
+    const fade = now => {
+      const t = Math.min(1, Math.max(0, now - begin) / 600);
+      levels = from.map((v, i) => v + (to[i] - v) * t);
+      draw();
+      if (t < 1) frame = requestAnimationFrame(fade);
+    };
+    frame = requestAnimationFrame(fade);
+  }
+
+  buttons.forEach((b, i) => b.addEventListener('click', () => { clearTimeout(timer); show(i); }));
+  const sizeWatcher = new ResizeObserver(layout);
+  sizeWatcher.observe(canvas);
+
+  // Play the four steps once, the first time the field is on screen
+  const playWatcher = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    playWatcher.disconnect();
+    if (still.matches) return;
+    const play = i => { show(i); if (i < 3) timer = setTimeout(play, 1700, i + 1); };
+    play(0);
+  }, { threshold: 0.5 });
+  playWatcher.observe(canvas);
 }
